@@ -58,24 +58,24 @@ float GD=1.;
 vec3 wallCol(vec3 p,vec2 q,out float gl){
   float a=atan(q.y,q.x), g=grime(p.z), li=liner(p.z);
   float n=fbm(vec3(q*3.,p.z*1.3)), st=noise(vec3(q*7.,p.z*.6));
-  vec3 clay=mix(vec3(.36,.15,.10),vec3(.70,.36,.23),n); clay*=.80+.34*st; clay=mix(clay,vec3(.30,.17,.14),smoothstep(-.45,-.85,q.y)*.75);
-  float seg=floor(p.z/3.+.5); clay*=mix(.86+.26*hash(vec3(seg,2.,5.)),1.,step(7.,GD));
-  float j=1.5-abs(fract(p.z/3.)-.5)*3., bl=.006+.010*GD; clay*=1.-.78*smoothstep(.055+bl,.055-bl,j)+.20*smoothstep(.10+bl,.10-bl,abs(j-.13)); 
+  vec3 clay=mix(vec3(.52,.25,.17),vec3(.86,.50,.34),n); clay*=.80+.34*st; clay=mix(clay,vec3(.30,.17,.14),smoothstep(-.45,-.85,q.y)*.75);
+  float seg=floor(p.z/3.+.5); clay*=mix(.86+.26*hash(vec3(seg,2.,5.)),1.,step(90.,GD));
+  float j=1.5-abs(fract(p.z/3.)-.5)*3., bl=.006+.010*min(GD,9.), jo=step(GD,90.); clay*=1.-.78*jo*smoothstep(.055+bl,.055-bl,j)+.20*jo*smoothstep(.10+bl,.10-bl,abs(j-.13)); 
   float ck=crack(p,q,28.3,2.75,2.0)+crack(p,q,37.,.4,1.7)+crack(p,q,40.5,2.2,1.9)+crack(p,q,43.5,-.35,1.4);
   clay=mix(clay,vec3(.015,.004,.02),clamp(ck,0.,1.));
   vec3 lin=vec3(.70,.50,.93)*(.93+.07*sin(p.z*22.+sin(a*6.)*.4)); lin=mix(lin,vec3(.80,.63,.97),.4+.4*n);
-  vec3 gr=mix(vec3(.050,.034,.036),vec3(.40,.33,.22),pow(fbm(vec3(q*5.,p.z*3.)),2.2)*1.3);
+  vec3 gr=mix(vec3(.105,.072,.066),vec3(.62,.50,.33),pow(fbm(vec3(q*5.,p.z*3.)),2.2)*1.3);
   vec3 c=mix(clay,lin,li); float gm=smoothstep(.02,.14,g+.10*(n-.5)*step(.01,g)); c=mix(c,gr,gm);
   gl=mix(mix(.55,1.25,li),.75,gm); return c;
 }
 vec3 shade(vec3 p,vec3 rd,vec3 n,float m,float dist){
   vec2 q=p.xy-path(p.z); float g=.6; vec3 c; GD=dist;
   if(m<1.5) c=wallCol(p,q,g);
-  else if(m<3.5){ vec3 e=vec3(q.x,q.y-.93,p.z-ZK); float cc=cos(A),s=sin(A); e.yz=mat2(cc,-s,s,cc)*e.yz; float r=length(e.xy+vec2(0,.93)); c=mix(vec3(.50,.22,.80),vec3(.93,.84,1.),smoothstep(.76,.78,r)); c*=1.-.45*smoothstep(.02,.0,abs(abs(e.x)-.3)-.012)*step(r,.76); c=mix(c,vec3(1.,.77,.32),step(length(e.yz),.10)); if(abs(p.z-ZK-.16)<.10&&length(q)>.78) c=vec3(.80,.66,.95); g=1.; }
+  else if(m<3.5){ vec3 e=vec3(q.x,q.y-.93,p.z-ZK); float cc=cos(A),s=sin(A); e.yz=mat2(cc,-s,s,cc)*e.yz; float r=length(e.xy+vec2(0,.93)); c=mix(vec3(.40,.17,.66),vec3(.70,.60,.80),smoothstep(.76,.78,r)); c*=1.-.45*smoothstep(.02,.0,abs(abs(e.x)-.3)-.012)*step(r,.76); c=mix(c,vec3(1.,.77,.32),step(length(e.yz),.10)); if(abs(p.z-ZK-.16)<.10&&length(q)>.78) c=vec3(.62,.50,.76); g=1.; }
   else { c=mix(vec3(1.,.77,.32),vec3(.9,.9,.95),step(ZF-1.95,p.z)); g=1.; }
-  float df=max(dot(n,-rd),0.), at=1./(1.+dist*dist*.055);
+  float df=max(dot(n,-rd),0.), at=1./(1.+dist*dist*.016);
   vec3 h=normalize(-rd+vec3(0.,.25,-.05)); float sp=pow(max(dot(n,h),0.),42.)*g;
-  vec3 o=c*(.06+1.55*df+.35*(1.-df))*at*vec3(1.04,.98,1.08)+vec3(1.,.93,1.)*sp*.62*at;
+  vec3 o=c*(.10+1.35*df+.62*(1.-df))*at*vec3(1.04,.98,1.08)+vec3(1.,.93,1.)*sp*.62*at;
   // Licht vom Rohrende
   o+=c*vec3(1.,.86,1.)*1.5*smoothstep(ZE-24.,ZE,p.z)*(.35+.65*max(n.z*.5+.5,0.));
   // Schein der Linerkante
@@ -93,34 +93,34 @@ void main(){
   vec3 rd=normalize(f*.92+r*u.x+up*u.y);
   float t=.02,m=0.,mm,d; bool hit=false;
   for(int i=0;i<84;i++){ vec3 p=ro+rd*t; d=map(p,mm); if(d<.0018*(1.+t)){hit=true;m=mm;break;} t+=d*.82; if(p.z>ZE||t>34.) break; }
-  vec3 fog=vec3(.055,.022,.09), c=fog; vec3 p=ro+rd*t;
+  vec3 fog=vec3(.115,.055,.17), c=fog; vec3 p=ro+rd*t;
   if(hit){
     vec3 n=nrm(p,.004+.0012*t);
     if(m>1.5&&m<2.5){
       vec2 q=p.xy-path(p.z); float ff=1./(1.+t*.35);
       vec2 wg=vec2(0.); vec3 w3=vec3(q.x*5.,p.z*1.7-T*3.2,T*.5); float e0=fbm(w3); wg.x=(fbm(w3+vec3(.35,0,0))-e0)*.62; wg.y=(fbm(w3+vec3(0,.35,0))-e0)*.75;
       wg+=vec2(cos(q.x*17.+sin(p.z*2.-T*3.)*2.),cos(p.z*8.-T*7.+sin(q.x*8.)))*.022;
-      vec3 wn=normalize(vec3(-wg.x*ff,1.,-wg.y*ff)), rr=reflect(rd,wn); rr.y=abs(rr.y)+.02;
+      vec3 wn=normalize(vec3(-wg.x*ff,1.,-wg.y*ff)), rr=reflect(rd,wn); rr.y=sqrt(rr.y*rr.y+.012);
       float qa=dot(rr.xy,rr.xy),qb=dot(q,rr.xy),qc=dot(q,q)-1.; float t2=min((-qb+sqrt(max(qb*qb-qa*qc,0.)))/qa,14.);
-      vec3 p2=vec3(q+rr.xy*t2,p.z+rr.z*t2); p2.xy*=min(1.,1./length(p2.xy)); GD=t+t2+7.; float gg; vec3 rc=wallCol(p2,p2.xy,gg)*1.7/(1.+(t+t2)*(t+t2)*.05)+vec3(1.,.93,1.)*smoothstep(ZE-16.,ZE,p2.z)*.9;
+      vec3 p2=vec3(q+rr.xy*t2,p.z+rr.z*t2); p2.xy*=min(1.,1./length(p2.xy)); GD=100.; float gg; vec3 rc=wallCol(p2,p2.xy,gg)*1.7/(1.+(t+t2)*(t+t2)*.018)+vec3(1.,.93,1.)*smoothstep(ZE-16.,ZE,p2.z)*.9;
       rc+=vec3(.95,.55,1.)*.35*exp(-abs(p2.z-ZL)*1.6)*step(30.5,ZL)*step(ZL,48.4);
       float fr=.16+.84*pow(1.-max(dot(wn,-rd),0.),3.); float dirt=clamp(grime(p.z)*2.+smoothstep(ZF-1.,ZF+1.,p.z)*step(p.z,26.),0.,1.);
       vec3 bed=wallCol(vec3(q.x,-.97,p.z),vec2(q.x,-.97),gg)*vec3(.55,.45,.85)*(1.-dirt*.8);
-      vec3 body=mix(mix(vec3(.16,.12,.36),bed,.55),vec3(.07,.05,.05),dirt); c=mix(body*1.25/(1.+t*t*.05),rc,fr);
+      vec3 body=mix(mix(vec3(.16,.12,.36),bed,.55),vec3(.07,.05,.05),dirt); c=mix(body*1.5/(1.+t*t*.018),rc,fr);
       vec3 h=normalize(-rd+vec3(0,.6,.2)); c+=vec3(1.,.95,1.)*pow(max(dot(wn,h),0.),140.)*1.1/(1.+t*t*.04);
       float edge=1.-smoothstep(0.,.06,sqrt(max(1.-q.y*q.y,0.))-abs(q.x)); c+=vec3(.55,.45,.7)*edge*.10/(1.+t*t*.05);
     } else c=shade(p,rd,n,m,t);
   }
   float zz=ro.z+rd.z*t;
-  c=mix(c,fog,1.-exp(-max(t-2.,0.)*.085*(1.-smoothstep(ZE-26.,ZE-6.,zz))));
+  c=mix(c,fog,1.-exp(-max(t-3.,0.)*.050*(1.-smoothstep(ZE-26.,ZE-6.,zz))));
   c=mix(c,vec3(1.,.955,1.),clamp(smoothstep(ZE-13.,ZE-1.,zz)+step(ZE-.1,zz),0.,1.));
   // Wasserstrahl der Spüldüse
   float on=smoothstep(.35,.62,P)*(1.-smoothstep(1.52,1.74,P));
   if(on>0.&&zz>ZF-1.1){ float tz=(ZF-1.-ro.z)/rd.z; if(tz>0.){ float acc=0.; for(int i=0;i<7;i++){ float ti=tz+float(i)*.26/rd.z; if(ti>t+.15) break; vec3 pj=ro+rd*ti; vec2 q=pj.xy-path(pj.z)-vec2(.05,-.42); float s=float(i)*.26, rad=length(q); float a=atan(q.y,q.x);
       float ray=pow(noise(vec3(cos(a)*7.,sin(a)*7.,s*2.-T*13.)),2.4); acc+=ray*smoothstep(.20+s*.85,.02,abs(rad-s*.55))*(1.-s*.42); }
       c+=vec3(.95,.86,1.)*acc*on*.85; c+=vec3(.75,.5,1.)*on*.20*exp(-max(t-tz,0.)*.8)*step(tz,t); } }
-  c*=1.-.30*dot(u,u)*(1.-smoothstep(4.3,4.9,P));
-  c=c/(1.+c*.18)*1.12; c=pow(clamp(c,0.,1.),vec3(.80));
+  c*=1.-.14*dot(u,u)*(1.-smoothstep(4.3,4.9,P));
+  c=c/(1.+c*.18)*1.12; c=pow(clamp(c,0.,1.),vec3(.76));
   c=mix(c,vec3(1.,.957,1.),smoothstep(4.55,4.98,P));
   c+=(hash(vec3(gl_FragCoord.xy,T))-.5)*.022;
   gl_FragColor=vec4(c,1.);
